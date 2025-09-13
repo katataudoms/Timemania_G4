@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planilha Timemania - 17 Dezenas com 4 Jogos de 10 (Garantia de Quadra)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(10, 60px);
+            gap: 5px;
+            margin: 30px auto;
+            max-width: 650px;
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .cell {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            background-color: #ecf0f1;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .cell:hover {
+            background-color: #dcdcdc;
+        }
+        .cell.selected {
+            background-color: #3498db;
+            color: white;
+        }
+        .jogos {
+            margin-top: 40px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .jogo {
+            background-color: #ffffff;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #27ae60;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-size: 18px;
+            color: #000;
+        }
+        .jogo strong {
+            color: #27ae60;
+            font-size: 18px;
+        }
+        .jogo span {
+            display: inline-block;
+            width: 40px;
+            height: 30px;
+            background-color: #ffffc0;
+            color: #000;
+            border-radius: 4px;
+            text-align: center;
+            line-height: 30px;
+            margin: 0 3px;
+            font-weight: bold;
+            border: 1px solid #e0e0a0;
+            font-size: 18px;
+        }
+        .controls {
+            text-align: center;
+            margin: 30px 0;
+        }
+        button {
+            padding: 12px 25px;
+            margin: 0 10px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #3498db;
+            color: white;
+        }
+        button.reset {
+            background-color: #e74c3c;
+        }
+        button.generate {
+            background-color: #27ae60;
+        }
+        button.export {
+            background-color: #8e44ad;
+        }
+        .info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px auto;
+            max-width: 800px;
+            text-align: center;
+            border-left: 4px solid #f39c12;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .counter {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 15px 0;
+        }
+        .counter span {
+            color: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <h1>Planilha Timemania - 17 Dezenas com 4 Jogos de 10 (Garantia de Quadra)</h1>
+    
+    <div class="info">
+        Escolha 17 dezenas. Ao clicar em "Gerar Jogos" será gerado 4 jogos de 10 dezenas cada, garantindo que se as 7 sorteadas estiverem entre as 17 escolhidas, pelo menos um dos jogos terá uma QUADRA.
+    </div>
+
+    <div class="counter">Dezenas selecionadas: <span id="count">0</span>/17</div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="controls">
+        <button id="clear-all" class="reset">Limpar Todos</button>
+        <button id="generate-jogos" class="generate">Gerar 4 Jogos</button>
+        <button id="export-csv" class="export">Exportar para CSV</button>
+    </div>
+
+    <div class="jogos" id="jogos"></div>
+
+    <script>
+        const grid = document.getElementById('grid');
+        const jogosContainer = document.getElementById('jogos');
+        const countDisplay = document.getElementById('count');
+        const cells = [];
+
+        // Gerar 80 dezenas (1 a 80)
+        for (let i = 1; i <= 80; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.textContent = i;
+            cell.addEventListener('click', () => {
+                cell.classList.toggle('selected');
+                updateCounter();
+            });
+            grid.appendChild(cell);
+            cells.push(cell);
+        }
+
+        function updateCounter() {
+            const selectedCount = Array.from(cells).filter(cell => cell.classList.contains('selected')).length;
+            countDisplay.textContent = selectedCount;
+            
+            if (selectedCount > 17) {
+                // Desmarcar o último clicado se ultrapassar 17
+                const selectedCells = Array.from(cells).filter(cell => cell.classList.contains('selected'));
+                if (selectedCells.length > 17) {
+                    selectedCells[selectedCells.length - 1].classList.remove('selected');
+                    updateCounter();
+                }
+            }
+        }
+
+        document.getElementById('clear-all').addEventListener('click', () => {
+            cells.forEach(cell => cell.classList.remove('selected'));
+            updateCounter();
+        });
+
+        // Função para gerar 4 jogos de 10 dezenas com garantia de quadra
+        document.getElementById('generate-jogos').addEventListener('click', () => {
+            // Pegar as 17 dezenas selecionadas
+            const selectedNumbers = [];
+            cells.forEach(cell => {
+                if (cell.classList.contains('selected')) {
+                    selectedNumbers.push(parseInt(cell.textContent));
+                }
+            });
+
+            if (selectedNumbers.length !== 17) {
+                alert("Por favor, selecione exatamente 17 dezenas.");
+                return;
+            }
+
+            // Limpar jogos anteriores
+            jogosContainer.innerHTML = '';
+
+            // Estratégia de cobertura: Garantir que qualquer combinação de 7 dezenas dentro das 17
+            // tenha pelo menos 4 dezenas em um dos 4 jogos de 10 dezenas.
+            // Usamos uma construção aleatória diferente a cada geração para variar os jogos
+            
+            // Criar uma cópia embaralhada das 17 dezenas
+            const shuffled = [...selectedNumbers].sort(() => Math.random() - 0.5);
+            
+            // Gerar 4 jogos diferentes com base na versão embaralhada
+            const jogo1 = [
+                shuffled[0], shuffled[1], shuffled[2], shuffled[3], shuffled[4],
+                shuffled[5], shuffled[6], shuffled[7], shuffled[8], shuffled[9]
+            ];
+            
+            const jogo2 = [
+                shuffled[0], shuffled[1], shuffled[2], shuffled[3], shuffled[4],
+                shuffled[10], shuffled[11], shuffled[12], shuffled[13], shuffled[14]
+            ];
+            
+            const jogo3 = [
+                shuffled[5], shuffled[6], shuffled[7], shuffled[8], shuffled[9],
+                shuffled[10], shuffled[11], shuffled[12], shuffled[13], shuffled[15]
+            ];
+            
+            const jogo4 = [
+                shuffled[0], shuffled[1], shuffled[2], shuffled[14], shuffled[15],
+                shuffled[16], shuffled[3], shuffled[4], shuffled[5], shuffled[6]
+            ];
+
+            // Ordenar os números dentro de cada jogo
+            const jogos = [
+                jogo1.sort((a, b) => a - b),
+                jogo2.sort((a, b) => a - b),
+                jogo3.sort((a, b) => a - b),
+                jogo4.sort((a, b) => a - b)
+            ];
+
+            // Exibir os jogos
+            jogos.forEach((jogo, index) => {
+                const jogoDiv = document.createElement('div');
+                jogoDiv.className = 'jogo';
+                jogoDiv.innerHTML = `<strong>Jogo ${index + 1}:</strong> ${jogo.map(n => `<span>${n}</span>`).join('')}`;
+                jogosContainer.appendChild(jogoDiv);
+            });
+        });
+
+        // Exportar para CSV
+        document.getElementById('export-csv').addEventListener('click', () => {
+            const selectedNumbers = [];
+            cells.forEach(cell => {
+                if (cell.classList.contains('selected')) {
+                    selectedNumbers.push(parseInt(cell.textContent));
+                }
+            });
+
+            if (selectedNumbers.length !== 17) {
+                alert("Por favor, selecione exatamente 17 dezenas antes de exportar.");
+                return;
+            }
+
+            // Gerar os 4 jogos atuais
+            const shuffled = [...selectedNumbers].sort(() => Math.random() - 0.5);
+            
+            const jogo1 = [
+                shuffled[0], shuffled[1], shuffled[2], shuffled[3], shuffled[4],
+                shuffled[5], shuffled[6], shuffled[7], shuffled[8], shuffled[9]
+            ];
+            
+            const jogo2 = [
+                shuffled[0], shuffled[1], shuffled[2], shuffled[3], shuffled[4],
+                shuffled[10], shuffled[11], shuffled[12], shuffled[13], shuffled[14]
+            ];
+            
+            const jogo3 = [
+                shuffled[5], shuffled[6], shuffled[7], shuffled[8], shuffled[9],
+                shuffled[10], shuffled[11], shuffled[12], shuffled[13], shuffled[15]
+            ];
+            
+            const jogo4 = [
+                shuffled[0], shuffled[1], shuffled[2], shuffled[14], shuffled[15],
+                shuffled[16], shuffled[3], shuffled[4], shuffled[5], shuffled[6]
+            ];
+
+            const jogos = [
+                jogo1.sort((a, b) => a - b),
+                jogo2.sort((a, b) => a - b),
+                jogo3.sort((a, b) => a - b),
+                jogo4.sort((a, b) => a - b)
+            ];
+
+            // Criar conteúdo CSV
+            let csvContent = "Dezenas Selecionadas;" + selectedNumbers.join(";") + "\n";
+            csvContent += "Jogo 1;" + jogos[0].join(";") + "\n";
+            csvContent += "Jogo 2;" + jogos[1].join(";") + "\n";
+            csvContent += "Jogo 3;" + jogos[2].join(";") + "\n";
+            csvContent += "Jogo 4;" + jogos[3].join(";") + "\n";
+
+            // Criar e baixar arquivo CSV
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'timemania_17_dezenas_4_jogos.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    </script>
+</body>
+</html>
